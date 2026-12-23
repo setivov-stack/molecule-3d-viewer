@@ -1,292 +1,2244 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>3D Визуализатор Молекул</title>
-    <!-- Библиотека для 3D -->
-    <script src="https://3Dmol.org/build/3Dmol-min.js"></script>
-    <!-- Библиотека для QR -->
-    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; min-height: 100vh; }
-        
-        /* --- РЕЖИМ УЧИТЕЛЯ (ПО УМОЛЧАНИЮ) --- */
-        .teacher-mode { max-width: 800px; margin: 0 auto; padding: 20px; }
-        .header { text-align: center; margin-bottom: 30px; color: #333; }
-        .header h1 { color: #4a90e2; }
-        
-        .card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); margin-bottom: 20px; }
-        
-        .search-box { position: relative; }
-        .search-input { width: 100%; padding: 15px; font-size: 16px; border: 2px solid #ddd; border-radius: 8px; outline: none; }
-        .search-input:focus { border-color: #4a90e2; }
-        
-        .autocomplete { position: absolute; top: 100%; left: 0; right: 0; background: white; border: 1px solid #ddd; border-top: none; border-radius: 0 0 8px 8px; max-height: 200px; overflow-y: auto; display: none; z-index: 100; }
-        .autocomplete-item { padding: 12px; cursor: pointer; border-bottom: 1px solid #eee; }
-        .autocomplete-item:hover { background: #f5f9ff; }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#4A90E2" />
+  <meta name="description" content="Atomni at Omni. An interactive 3D molecule viewer for education." />
+  <title>Atomni — Atomni at Omni.</title>
 
-        .btn { background: #4a90e2; color: white; border: none; padding: 12px 24px; border-radius: 8px; cursor: pointer; font-size: 16px; width: 100%; margin-top: 10px; transition: 0.2s; }
-        .btn:hover { background: #357abd; }
-        .btn-secondary { background: #2ecc71; }
-        .btn-secondary:hover { background: #27ae60; }
+  <!-- External libraries -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/3Dmol/2.0.4/3Dmol-min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 
-        .viewer-container { width: 100%; height: 400px; background: #1a1a2e; border-radius: 12px; position: relative; margin-top: 20px; }
-        
-        .molecule-info { margin-top: 15px; padding: 15px; background: #f8f9fa; border-radius: 8px; }
-        .molecule-info h2 { color: #333; margin-bottom: 5px; }
-        .molecule-info p { color: #666; }
+  <style>
+    /* =========================================
+       ATOMNI DESIGN SYSTEM
+    ========================================= */
 
-        .qr-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 1000; justify-content: center; align-items: center; flex-direction: column; }
-        .qr-content { background: white; padding: 30px; border-radius: 12px; text-align: center; }
-        .close-qr { margin-top: 15px; background: #e74c3c; }
+    :root {
+      --blue: #4A90E2;
+      --purple: #764BA2;
+      --gradient: linear-gradient(135deg, var(--blue), var(--purple));
 
-        /* --- РЕЖИМ УЧЕНИКА (АВТОМАТИЧЕСКИЙ) --- */
-        body.student-mode { background: #000; overflow: hidden; }
-        body.student-mode .teacher-mode { display: none !important; }
-        
-        .student-ui { display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 10; pointer-events: none; }
-        body.student-mode .student-ui { display: flex; flex-direction: column; justify-content: space-between; padding: 20px; }
-        
-        .student-title { color: white; text-align: center; text-shadow: 0 2px 4px rgba(0,0,0,0. and 0.8); pointer-events: auto; }
-        .student-title h1 { font-size: 28px; margin-bottom: 5px; }
-        .student-title p { font-size: 16px; opacity: 0.8; }
-        
-        .loading { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: white; font-size: 18px; display: none; }
+      --bg: #F5F7FA;
+      --surface: #FFFFFF;
+      --text: #172033;
+      --muted: #7B8496;
+      --border: #E5E9F0;
 
-        /* Запрет зума страницы на телефоне, чтобы работал только зум молекулы */
-        body.student-mode { touch-action: none; }
-    </style</head>
+      --radius: 18px;
+      --shadow: 0 8px 30px rgba(20, 35, 60, 0.06);
+      --shadow-hover: 0 14px 40px rgba(20, 35, 60, 0.10);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select {
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+    }
+
+    button:focus-visible,
+    input:focus-visible {
+      outline: 3px solid rgba(74, 144, 226, 0.3);
+      outline-offset: 3px;
+    }
+
+    /* =========================================
+       HEADER
+    ========================================= */
+
+    .header {
+      height: 82px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 6%;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: var(--gradient);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 5px 15px rgba(74, 144, 226, 0.25);
+    }
+
+    .brand-name {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -1px;
+    }
+
+    .brand-slogan {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .header-badge {
+      padding: 8px 14px;
+      background: #EEF4FC;
+      color: var(--blue);
+      border-radius: 50px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    /* =========================================
+       MAIN LAYOUT
+    ========================================= */
+
+    .main {
+      max-width: 1440px;
+      margin: auto;
+      padding: 42px 6% 80px;
+    }
+
+    .hero {
+      margin-bottom: 34px;
+    }
+
+    .eyebrow {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      font-weight: 800;
+      color: var(--blue);
+      margin-bottom: 12px;
+    }
+
+    .hero h1 {
+      font-size: clamp(30px, 4vw, 46px);
+      letter-spacing: -2px;
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+
+    .hero p {
+      color: var(--muted);
+      line-height: 1.7;
+      max-width: 600px;
+    }
+
+    /* =========================================
+       SEARCH
+    ========================================= */
+
+    .search-section {
+      position: relative;
+      max-width: 760px;
+      margin-bottom: 30px;
+      z-index: 10;
+    }
+
+    .search-wrapper {
+      display: flex;
+      align-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 8px;
+      box-shadow: var(--shadow);
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .search-wrapper:focus-within {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 4px rgba(74, 144, 226, 0.08);
+    }
+
+    .search-icon {
+      padding: 0 12px;
+      color: var(--muted);
+    }
+
+    .search-input {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 16px;
+      padding: 12px 0;
+    }
+
+    .search-button {
+      background: var(--gradient);
+      color: white;
+      border-radius: 12px;
+      padding: 13px 24px;
+      font-weight: 700;
+      transition: opacity 0.2s, transform 0.2s;
+    }
+
+    .search-button:hover {
+      opacity: 0.9;
+      transform: translateY(-1px);
+    }
+
+    .suggestions {
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 0;
+      right: 0;
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow-hover);
+      overflow: hidden;
+      display: none;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+
+    .suggestion {
+      padding: 14px 20px;
+      cursor: pointer;
+      transition: background 0.15s;
+      border-bottom: 1px solid #F2F4F7;
+      font-size: 14px;
+    }
+
+    .suggestion:last-child {
+      border-bottom: none;
+    }
+
+    .suggestion:hover {
+      background: #F2F7FD;
+    }
+
+    .suggestion strong {
+      color: var(--blue);
+    }
+
+    /* =========================================
+       CONTENT GRID
+    ========================================= */
+
+    .content-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 310px;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 22px 26px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .card-header h2 {
+      font-size: 17px;
+      font-weight: 750;
+    }
+
+    .card-header p {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 5px;
+    }
+
+    .viewer-tag {
+      background: #EEF4FC;
+      color: var(--blue);
+      font-size: 11px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    /* =========================================
+       3D VIEWER
+    ========================================= */
+
+    .viewer-container {
+      height: 520px;
+      min-height: 500px;
+      position: relative;
+      background:
+        radial-gradient(circle at center, #FFFFFF 0%, #F7F9FC 75%);
+    }
+
+    #viewer {
+      width: 100%;
+      height: 100%;
+      min-height: 500px;
+      position: absolute;
+      inset: 0;
+    }
+
+    .viewer-overlay {
+      position: absolute;
+      bottom: 20px;
+      left: 20px;
+      pointer-events: none;
+      background: rgba(255,255,255,0.9);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(220,225,235,0.8);
+      padding: 10px 15px;
+      border-radius: 12px;
+      z-index: 2;
+    }
+
+    .viewer-overlay strong {
+      font-size: 12px;
+      display: block;
+    }
+
+    .viewer-overlay span {
+      font-size: 11px;
+      color: var(--muted);
+      display: block;
+      margin-top: 4px;
+    }
+
+    .viewer-loading {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      background: rgba(250, 252, 255, 0.93);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .viewer-loading.hidden {
+      display: none;
+    }
+
+    .spinner {
+      width: 38px;
+      height: 38px;
+      border: 4px solid #E1E9F5;
+      border-top-color: var(--blue);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .loading-text {
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .viewer-error {
+      position: absolute;
+      inset: 0;
+      z-index: 6;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 30px;
+      background: #FAFCFF;
+    }
+
+    .viewer-error.show {
+      display: flex;
+    }
+
+    .viewer-error h3 {
+      font-size: 20px;
+      margin-bottom: 10px;
+    }
+
+    .viewer-error p {
+      font-size: 13px;
+      color: var(--muted);
+      max-width: 300px;
+      line-height: 1.6;
+    }
+
+    /* =========================================
+       ACTIONS
+    ========================================= */
+
+    .viewer-actions {
+      padding: 20px 26px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .btn {
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.2s, background 0.2s, opacity 0.2s;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+    }
+
+    .btn-primary {
+      background: var(--gradient);
+      color: white;
+    }
+
+    .btn-secondary {
+      background: #F0F3F8;
+      color: #384258;
+    }
+
+    .btn-secondary:hover {
+      background: #E6ECF5;
+    }
+
+    .btn-outline {
+      background: white;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .btn-full {
+      width: 100%;
+    }
+
+    /* =========================================
+       INFO PANEL
+    ========================================= */
+
+    .side-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .info-content {
+      padding: 24px;
+    }
+
+    .molecule-name {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -1px;
+      margin-bottom: 6px;
+      word-break: break-word;
+    }
+
+    .molecule-subtitle {
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 25px;
+    }
+
+    .property {
+      padding: 17px 0;
+      border-top: 1px solid var(--border);
+    }
+
+    .property-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      color: var(--muted);
+      letter-spacing: 1px;
+      margin-bottom: 8px;
+      font-weight: 700;
+    }
+
+    .property-value {
+      font-size: 23px;
+      font-weight: 750;
+    }
+
+    .property-unit {
+      font-size: 12px;
+      color: var(--muted);
+      margin-left: 5px;
+    }
+
+    .formula {
+      font-size: 23px;
+      letter-spacing: 1px;
+      color: var(--blue);
+      font-weight: 750;
+    }
+
+    /* =========================================
+       FOLDERS
+    ========================================= */
+
+    .folder-content {
+      padding: 20px 24px;
+    }
+
+    .folder-create {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .folder-input {
+      width: 100%;
+      min-width: 0;
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 12px;
+      background: #FAFBFD;
+    }
+
+    .folder-add {
+      background: var(--gradient);
+      color: white;
+      border-radius: 10px;
+      padding: 0 15px;
+      font-weight: 800;
+    }
+
+    .folder-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 10px;
+      overflow: hidden;
+    }
+
+    .folder-heading {
+      padding: 13px 14px;
+      background: #F8FAFD;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .folder-heading:hover {
+      background: #EEF4FC;
+    }
+
+    .folder-molecules {
+      padding: 12px;
+      display: none;
+    }
+
+    .folder-molecules.open {
+      display: block;
+    }
+
+    .folder-molecule {
+      font-size: 12px;
+      padding: 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      color: #47546A;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .folder-molecule:hover {
+      background: #F0F5FC;
+      color: var(--blue);
+    }
+
+    .folder-molecule button {
+      background: transparent;
+      color: #9BA4B2;
+      font-size: 15px;
+    }
+
+    .folder-empty {
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+      padding: 10px;
+    }
+
+    .folder-save-button {
+      margin-top: 16px;
+    }
+
+    /* =========================================
+       MODAL
+    ========================================= */
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(12, 20, 35, 0.55);
+      backdrop-filter: blur(5px);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-backdrop.show {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 430px;
+      background: white;
+      border-radius: 24px;
+      box-shadow: 0 30px 80px rgba(0,0,0,0.2);
+      overflow: hidden;
+      animation: modalIn 0.2s ease-out;
+    }
+
+    @keyframes modalIn {
+      from { transform: translateY(15px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .modal-header {
+      padding: 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-header h3 {
+      font-size: 19px;
+      font-weight: 800;
+    }
+
+    .modal-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: #F2F4F7;
+      font-size: 20px;
+      color: #536075;
+    }
+
+    .modal-body {
+      padding: 25px;
+      text-align: center;
+    }
+
+    .modal-body p {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    #qrcode {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin: 25px auto;
+      min-height: 200px;
+    }
+
+    #qrcode img,
+    #qrcode canvas {
+      margin: auto;
+      max-width: 100%;
+    }
+
+    .qr-caption {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 12px;
+      word-break: break-word;
+    }
+
+    .modal-footer {
+      padding: 20px 25px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* =========================================
+       TOAST
+    ========================================= */
+
+    .toast {
+      position: fixed;
+      bottom: 25px;
+      left: 50%;
+      transform: translate(-50%, 20px);
+      background: #18243A;
+      color: white;
+      padding: 14px 22px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+      z-index: 200;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s, transform 0.25s;
+      max-width: calc(100% - 30px);
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    /* =========================================
+       FOOTER
+    ========================================= */
+
+    .footer {
+      padding: 30px 6%;
+      border-top: 1px solid var(--border);
+      background: white;
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .footer strong {
+      color: var(--blue);
+    }
+
+    /* =========================================
+       STUDENT MODE
+    ========================================= */
+
+    body.student-mode {
+      background: #000;
+      color: #fff;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .student-screen {
+      display: none;
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      background: #000;
+      overflow: hidden;
+    }
+
+    body.student-mode .student-screen {
+      display: block;
+    }
+
+    body.student-mode .header,
+    body.student-mode .main,
+    body.student-mode .footer,
+    body.student-mode .modal-backdrop {
+      display: none !important;
+    }
+
+    #student-viewer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background: #000;
+    }
+
+    .student-info {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 10;
+      padding: 35px 40px;
+      pointer-events: none;
+      background: linear-gradient(
+        to bottom,
+        rgba(0,0,0,0.75),
+        rgba(0,0,0,0)
+      );
+      text-shadow: 0 2px 15px rgba(0,0,0,0.8);
+    }
+
+    .student-name {
+      font-size: clamp(26px, 5vw, 42px);
+      font-weight: 800;
+      letter-spacing: -1.5px;
+    }
+
+    .student-formula {
+      font-size: clamp(16px, 3vw, 22px);
+      color: #B8C6D8;
+      margin-top: 8px;
+      font-weight: 500;
+    }
+
+    .student-loading {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 15px;
+      color: #A0AEC0;
+      font-size: 13px;
+      z-index: 5;
+      background: #000;
+    }
+
+    .student-loading.hidden {
+      display: none;
+    }
+
+    .student-loading .spinner {
+      border-color: #222;
+      border-top-color: #4A90E2;
+    }
+
+    .student-error {
+      position: absolute;
+      inset: 0;
+      display: none;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 30px;
+      color: #aaa;
+      font-size: 14px;
+      z-index: 6;
+      background: #000;
+    }
+
+    .student-error.show {
+      display: flex;
+    }
+
+    /* =========================================
+       RESPONSIVE
+    ========================================= */
+
+    @media (max-width: 1050px) {
+      .content-grid {
+        grid-template-columns: minmax(0, 1fr) 270px;
+      }
+
+      .viewer-container {
+        height: 470px;
+      }
+    }
+
+    @media (max-width: 800px) {
+      .main {
+        padding: 30px 20px 60px;
+      }
+
+      .content-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .side-panel {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        align-items: start;
+      }
+
+      .header {
+        padding: 0 20px;
+      }
+
+      .viewer-container {
+        height: 480px;
+      }
+    }
+
+    @media (max-width: 550px) {
+      .header {
+        height: 72px;
+      }
+
+      .brand-name {
+        font-size: 21px;
+      }
+
+      .brand-icon {
+        width: 38px;
+        height: 38px;
+      }
+
+      .header-badge {
+        font-size: 10px;
+        padding: 7px 10px;
+      }
+
+      .hero h1 {
+        letter-spacing: -1.2px;
+      }
+
+      .search-wrapper {
+        padding: 6px;
+      }
+
+      .search-icon {
+        padding: 0 8px;
+      }
+
+      .search-input {
+        font-size: 14px;
+      }
+
+      .search-button {
+        padding: 12px 14px;
+        font-size: 12px;
+      }
+
+      .card-header {
+        padding: 18px;
+      }
+
+      .viewer-container {
+        height: 400px;
+        min-height: 400px;
+      }
+
+      #viewer {
+        min-height: 400px;
+      }
+
+      .viewer-actions {
+        padding: 16px;
+      }
+
+      .viewer-actions .btn {
+        flex: 1 1 100%;
+      }
+
+      .side-panel {
+        grid-template-columns: 1fr;
+      }
+
+      .student-info {
+        padding: 25px 20px;
+      }
+    }
+  </style>
+</head>
+
 <body>
 
-    <!-- ИНТЕРФЕЙС УЧИТЕЛЯ -->
-    <div class="teacher-mode">
-        <div class="header">
-            <h1>🧪 3D Молекулы</h1>
-            <p>Поиск, сохранение и генерация QR-кодов для уроков</p>
+  <!-- =========================================
+       TEACHER DASHBOARD
+  ========================================= -->
+
+  <header class="header">
+    <div class="brand">
+      <div class="brand-icon">
+        <svg width="26" height="26" viewBox="0 0 40 40"
+          fill="none" xmlns="http://www.w3.org/2000/svg"
+          aria-label="Atomni molecule logo">
+          <circle cx="20" cy="20" r="5" fill="white"/>
+          <circle cx="8" cy="10" r="4" fill="white"/>
+          <circle cx="32" cy="10" r="4" fill="white"/>
+          <circle cx="8" cy="30" r="4" fill="white"/>
+          <circle cx="32" cy="30" r="4" fill="white"/>
+          <path d="M12 12L17 17M28 12L23 17M12 28L17 23M28 28L23 23"
+            stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+
+      <div>
+        <div class="brand-name">Atomni</div>
+        <div class="brand-slogan">Atomni at Omni.</div>
+      </div>
+    </div>
+
+    <div class="header-badge">EDUCATION · 3D CHEMISTRY</div>
+  </header>
+
+  <main class="main">
+
+    <section class="hero">
+      <div class="eyebrow">Molecular exploration</div>
+      <h1>Bring chemistry to life.</h1>
+      <p>
+        Explore molecules in interactive 3D, discover their properties,
+        and share immersive molecular experiences with your students.
+      </p>
+    </section>
+
+    <!-- Search -->
+    <section class="search-section">
+      <div class="search-wrapper">
+        <div class="search-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24"
+            fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="7"/>
+            <path d="m16 16 5 5"/>
+          </svg>
         </div>
 
-        <div class="card">
-            <div class="search-box">
-                <input type="text" id="searchInput" class="search-input" placeholder="Введите название (например: caffeine, glucose)..." autocomplete="off">
-                <div id="autocompleteList" class="autocomplete"></div>
+        <input
+          id="searchInput"
+          class="search-input"
+          type="text"
+          placeholder="Search a molecule... e.g. caffeine, glucose, water"
+          autocomplete="off"
+          aria-label="Search molecules"
+        />
+
+        <button id="searchButton" class="search-button">
+          Explore
+        </button>
+      </div>
+
+      <div id="suggestions" class="suggestions"></div>
+    </section>
+
+    <!-- Main content -->
+    <div class="content-grid">
+
+      <!-- Viewer -->
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2>3D Molecular Viewer</h2>
+            <p>Drag to rotate · Scroll or pinch to zoom</p>
+          </div>
+          <div class="viewer-tag">INTERACTIVE 3D</div>
+        </div>
+
+        <div class="viewer-container">
+          <div id="viewer"></div>
+
+          <div id="viewerLoading" class="viewer-loading">
+            <div class="spinner"></div>
+            <div class="loading-text">Preparing molecular experience...</div>
+          </div>
+
+          <div id="viewerError" class="viewer-error">
+            <h3>Unable to load molecule</h3>
+            <p id="viewerErrorText">
+              Please check the molecule name and try again.
+            </p>
+          </div>
+
+          <div class="viewer-overlay">
+            <strong>Atomni Molecular Space</strong>
+            <span>Powered by PubChem + 3Dmol.js</span>
+          </div>
+        </div>
+
+        <div class="viewer-actions">
+          <button id="qrButton" class="btn btn-primary">
+            <svg width="16" height="16" viewBox="0 0 24 24"
+              fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="7" height="7"/>
+              <rect x="14" y="3" width="7" height="7"/>
+              <rect x="3" y="14" width="7" height="7"/>
+              <path d="M14 14h3v3h-3zM20 14v2M14 20h2M18 18h3v3h-3z"/>
+            </svg>
+            Generate QR Code
+          </button>
+
+          <button id="copyButton" class="btn btn-secondary">
+            <svg width="16" height="16" viewBox="0 0 24 24"
+              fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="8" y="8" width="12" height="12" rx="2"/>
+              <path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>
+            </svg>
+            Copy Presentation Link
+          </button>
+
+          <button id="resetViewButton" class="btn btn-outline">
+            Reset View
+          </button>
+        </div>
+      </section>
+
+      <!-- Sidebar -->
+      <aside class="side-panel">
+
+        <!-- Info -->
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2>Molecule Details</h2>
+              <p>Scientific properties</p>
             </div>
-            <button class="btn" onclick="loadMolecule()">Найти и показать 3D</button>
-        </div>
+          </div>
 
-        <div id="resultCard" class="card" style="display: none;">
-            <div class="molecule-info">
-                <h2 id="molName">Название</h2>
-                <p id="molFormula">Формула</p>
-                <p id="molWeight">Молярная масса</p>
+          <div class="info-content">
+            <div id="moleculeName" class="molecule-name">Water</div>
+            <div class="molecule-subtitle">Molecular compound</div>
+
+            <div class="property">
+              <div class="property-label">Molecular Formula</div>
+              <div id="moleculeFormula" class="formula">H₂O</div>
             </div>
-            <div id="viewer" class="viewer-container"></div>
-            <button class="btn btn-secondary" onclick="showQR()">📱 Сгенерировать QR для учеников</button>
-        </div>
 
-        <div class="card">
-            <h3>📁 Мои папки (сохраняются в браузере)</h3>
-            <div id="foldersList" style="margin-top: 15px; color: #666;">Папок пока нет. (Функция в разработке для демо)</div>
-        </div>
+            <div class="property">
+              <div class="property-label">Molecular Weight</div>
+              <div class="property-value">
+                <span id="moleculeWeight">18.015</span>
+                <span class="property-unit">g/mol</span>
+              </div>
+            </div>
+
+            <div class="property">
+              <div class="property-label">Data Source</div>
+              <div style="font-size:13px;font-weight:650;">
+                PubChem
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Folders -->
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2>Teacher Folders</h2>
+              <p>Your personal molecule library</p>
+            </div>
+          </div>
+
+          <div class="folder-content">
+            <div class="folder-create">
+              <input
+                id="folderInput"
+                class="folder-input"
+                type="text"
+                placeholder="New folder name..."
+                aria-label="New folder name"
+              />
+              <button id="createFolderButton" class="folder-add"
+                aria-label="Create folder">+</button>
+            </div>
+
+            <div id="foldersList"></div>
+
+            <button id="saveMoleculeButton"
+              class="btn btn-secondary btn-full folder-save-button">
+              + Save Current Molecule
+            </button>
+          </div>
+        </section>
+
+      </aside>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <strong>Atomni</strong> — Atomni at Omni.
+    <br /><br />
+    Interactive molecular learning powered by PubChem and 3Dmol.js.
+  </footer>
+
+  <!-- =========================================
+       STUDENT MODE
+  ========================================= -->
+
+  <section class="student-screen" id="studentScreen">
+    <div id="student-viewer"></div>
+
+    <div class="student-info">
+      <div id="studentName" class="student-name">Water</div>
+      <div id="studentFormula" class="student-formula">H₂O</div>
     </div>
 
-    <!-- ИНТЕРФЕЙС УЧЕНИКА (Скрыт по умолчанию) -->
-    <div class="student-ui">
-        <div class="student-title">
-            <h1 id="studentMolName">Загрузка...</h1>
-            <p id="studentMolFormula">Покрутите модель пальцем</p>
-        </div>
-        <div id="studentLoading" class="loading">Загрузка 3D модели...</div>
+    <div id="studentLoading" class="student-loading">
+      <div class="spinner"></div>
+      <span>Loading molecular structure...</span>
     </div>
 
-    <!-- МОДАЛЬНОЕ ОКНО QR -->
-    <div id="qrModal" class="qr-modal" onclick="if(event.target === this) closeQR()">
-        <div class="qr-content">
-            <h3>Отсканируйте для просмотра</h3>
-            <div id="qrcode" style="margin: 20px auto;"></div>
-            <p style="font-size: 14px; color: #666; margin-bottom: 15px;">Ученики увидят 3D-модель сразу</p>
-            <button class="btn close-qr" onclick="closeQR()">Закрыть</button>
-        </div>
+    <div id="studentError" class="student-error">
+      Unable to load the 3D molecular structure.
     </div>
+  </section>
 
-    <script>
-        let currentMolecule = '';
-        let viewer = null;
-        let studentViewer = null;
+  <!-- =========================================
+       QR MODAL
+  ========================================= -->
 
-        // 1. ПРОВЕРКА ПРИ ЗАГРУЗКЕ: Это ученик или учитель?
-        window.onload = function() {
-            const urlParams = new URLSearchParams(window.location.search);
-            const molParam = urlParams.get('mol');
-            const modeParam = urlParams.get('mode');
+  <div id="qrModal" class="modal-backdrop">
+    <div class="modal" role="dialog" aria-modal="true"
+      aria-labelledby="qrModalTitle">
 
-            if (molParam && modeParam === 'student') {
-                // РЕЖИМ УЧЕНИКА
-                document.body.classList.add('student-mode');
-                currentMolecule = molParam;
-                document.getElementById('studentMolName').innerText = formatName(molParam);
-                document.getElementById('studentLoading').style.display = 'block';
-                loadMoleculeForStudent(molParam);
-            } else {
-                // РЕЖИМ УЧИТЕЛЯ
-                initTeacherViewer();
-            }
+      <div class="modal-header">
+        <h3 id="qrModalTitle">Share Molecule</h3>
+        <button id="closeModalButton" class="modal-close"
+          aria-label="Close modal">×</button>
+      </div>
+
+      <div class="modal-body">
+        <p>
+          Scan this QR code to open the molecule in student presentation mode.
+        </p>
+
+        <div id="qrcode"></div>
+
+        <div id="qrCaption" class="qr-caption"></div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="modalCopyButton" class="btn btn-primary btn-full">
+          Copy Student Link
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    /* =========================================
+       ATOMNI APPLICATION
+       Modular JavaScript, no build tools.
+    ========================================= */
+
+    const Atomni = (() => {
+
+      /* -----------------------------------------
+         CONFIGURATION
+      ----------------------------------------- */
+
+      const CONFIG = {
+        API: "https://pubchem.ncbi.nlm.nih.gov/rest/pug",
+        AUTOCOMPLETE:
+          "https://pubchem.ncbi.nlm.nih.gov/rest/autocomplete/name/",
+        DEFAULT_MOLECULE: "water",
+        STORAGE_KEY: "atomni_teacher_folders",
+        ROTATION_SPEED: 0.5
+      };
+
+      /* -----------------------------------------
+         STATE
+      ----------------------------------------- */
+
+      const state = {
+        currentMolecule: CONFIG.DEFAULT_MOLECULE,
+        currentDisplayName: "Water",
+        currentFormula: "H2O",
+        currentWeight: "18.015",
+        teacherViewer: null,
+        studentViewer: null,
+        studentMode: false,
+        studentRotationTimer: null,
+        autocompleteTimer: null,
+        autocompleteController: null,
+        requestController: null,
+        requestId: 0,
+        folders: {},
+        lastFocusedElement: null
+      };
+
+      /* -----------------------------------------
+         DOM HELPERS
+      ----------------------------------------- */
+
+      const $ = id => document.getElementById(id);
+
+      function showToast(message) {
+        const toast = $("toast");
+        toast.textContent = message;
+        toast.classList.add("show");
+
+        clearTimeout(showToast.timer);
+
+        showToast.timer = setTimeout(() => {
+          toast.classList.remove("show");
+        }, 2800);
+      }
+
+      function setLoading(isLoading, student = false) {
+        const element = student
+          ? $("studentLoading")
+          : $("viewerLoading");
+
+        element.classList.toggle("hidden", !isLoading);
+      }
+
+      function showError(message, student = false) {
+        if (student) {
+          $("studentError").textContent = message;
+          $("studentError").classList.add("show");
+        } else {
+          $("viewerErrorText").textContent = message;
+          $("viewerError").classList.add("show");
+        }
+      }
+
+      function clearError(student = false) {
+        if (student) {
+          $("studentError").classList.remove("show");
+        } else {
+          $("viewerError").classList.remove("show");
+        }
+      }
+
+      function normalizeName(name) {
+        return String(name || "").trim();
+      }
+
+      function safeText(value) {
+        return String(value ?? "");
+      }
+
+      /* -----------------------------------------
+         URL ROUTING
+      ----------------------------------------- */
+
+      function getRoute() {
+        const params = new URLSearchParams(window.location.search);
+        const molecule = params.get("mol");
+        const mode = params.get("mode");
+
+        if (molecule) {
+          return {
+            student: mode === "student" || mode === null,
+            molecule: molecule
+          };
+        }
+
+        return {
+          student: false,
+          molecule: CONFIG.DEFAULT_MOLECULE
+        };
+      }
+
+      function createStudentLink(name) {
+        const url = new URL(window.location.href);
+
+        url.search = "";
+        url.searchParams.set("mol", name);
+        url.searchParams.set("mode", "student");
+
+        return url.toString();
+      }
+
+      /* -----------------------------------------
+         PUBCHEM API
+      ----------------------------------------- */
+
+      async function fetchJSON(url, signal) {
+        const response = await fetch(url, {
+          method: "GET",
+          signal: signal
+        });
+
+        if (!response.ok) {
+          throw new Error(
+            `PubChem request failed (${response.status}).`
+          );
+        }
+
+        return response.json();
+      }
+
+      async function fetchText(url, signal) {
+        const response = await fetch(url, {
+          method: "GET",
+          signal: signal
+        });
+
+        if (!response.ok) {
+          throw new Error(
+            `Molecular structure unavailable (${response.status}).`
+          );
+        }
+
+        return response.text();
+      }
+
+      async function getAutocomplete(query, signal) {
+        const url =
+          CONFIG.AUTOCOMPLETE +
+          encodeURIComponent(query) +
+          "/json?limit=5";
+
+        const data = await fetchJSON(url, signal);
+
+        return data.dictionary?.suggestion || [];
+      }
+
+      async function getMoleculeData(name, signal) {
+        const encodedName = encodeURIComponent(name);
+
+        const sdfUrl =
+          `${CONFIG.API}/compound/name/${encodedName}/SDF?record_type=3d`;
+
+        const propertiesUrl =
+          `${CONFIG.API}/compound/name/${encodedName}/property/MolecularFormula,MolecularWeight,IUPACName/JSON`;
+
+        // Fetch molecular geometry and properties in parallel.
+        const [sdf, propertiesData] = await Promise.all([
+          fetchText(sdfUrl, signal),
+          fetchJSON(propertiesUrl, signal)
+        ]);
+
+        const properties =
+          propertiesData.PropertyTable?.Properties?.[0];
+
+        if (!properties) {
+          throw new Error("Molecule properties were not found.");
+        }
+
+        if (!sdf || !sdf.includes("M  END")) {
+          throw new Error("PubChem returned an invalid molecular structure.");
+        }
+
+        return {
+          sdf,
+          properties,
+          formula: properties.MolecularFormula || "Unknown",
+          weight: properties.MolecularWeight || "Unknown",
+          displayName:
+            properties.IUPACName ||
+            name
+        };
+      }
+
+      /* -----------------------------------------
+         FORMULA FORMATTING
+      ----------------------------------------- */
+
+      function formatFormula(formula) {
+        // Unicode subscripts for student-friendly presentation.
+        const subscripts = {
+          "0": "₀",
+          "1": "₁",
+          "2": "₂",
+          "3": "₃",
+          "4": "₄",
+          "5": "₅",
+          "6": "₆",
+          "7": "₇",
+          "8": "₈",
+          "9": "₉"
         };
 
-        // 2. ФУНКЦИИ ДЛЯ УЧИТЕЛЯ
-        function initTeacherViewer() {
-            const element = document.getElementById('viewer');
-            const config = { backgroundColor: 'white' };
-            viewer = $3Dmol.createViewer(element, config);
+        return String(formula).replace(/\d/g, digit => subscripts[digit]);
+      }
+
+      function getFriendlyName(query, properties) {
+        const iupac = properties.IUPACName;
+
+        // Prefer a recognized search term as the heading when practical.
+        if (query.length <= 35) {
+          return query.charAt(0).toUpperCase() + query.slice(1);
         }
 
-        // Автодополнение (поиск по PubChem)
-        document.getElementById('searchInput').addEventListener('input', async function(e) {
-            const query = e.target.value;
-            if (query.length < 2) {
-                document.getElementById('autocompleteList').style.display = 'none';
+        return iupac || query;
+      }
+
+      /* -----------------------------------------
+         3D VIEWER INITIALIZATION
+      ----------------------------------------- */
+
+      function initializeTeacherViewer() {
+        if (state.teacherViewer) {
+          return state.teacherViewer;
+        }
+
+        const element = $("viewer");
+
+        state.teacherViewer = $3Dmol.createViewer(element, {
+          backgroundColor: "#F8FAFD",
+          antialias: true
+        });
+
+        return state.teacherViewer;
+      }
+
+      function initializeStudentViewer() {
+        if (state.studentViewer) {
+          return state.studentViewer;
+        }
+
+        state.studentViewer = $3Dmol.createViewer(
+          $("student-viewer"),
+          {
+            backgroundColor: "#000000",
+            antialias: true
+          }
+        );
+
+        return state.studentViewer;
+      }
+
+      function renderMolecule(viewer, sdf, student = false) {
+        viewer.clear();
+
+        viewer.addModel(sdf, "sdf");
+
+        viewer.setStyle({}, {
+          stick: {
+            radius: 0.16,
+            colorscheme: "Jmol"
+          },
+          sphere: {
+            scale: 0.28,
+            colorscheme: "Jmol"
+          }
+        });
+
+        viewer.zoomTo();
+
+        if (!student) {
+          viewer.rotate(0, "y");
+        }
+
+        viewer.render();
+        viewer.resize();
+      }
+
+      /* -----------------------------------------
+         STUDENT AUTO ROTATION
+      ----------------------------------------- */
+
+      function startStudentRotation() {
+        stopStudentRotation();
+
+        const viewer = state.studentViewer;
+
+        if (!viewer) return;
+
+        let lastFrame = 0;
+        let accumulated = 0;
+
+        function animate(timestamp) {
+          if (!state.studentMode || !state.studentViewer) {
+            return;
+          }
+
+          if (lastFrame) {
+            const delta = Math.min(timestamp - lastFrame, 50);
+
+            accumulated += delta;
+
+            // Rotate smoothly without requiring a CSS transform.
+            if (accumulated >= 33) {
+              viewer.rotate(CONFIG.ROTATION_SPEED * accumulated / 33, "y");
+              viewer.render();
+              accumulated = 0;
+            }
+          }
+
+          lastFrame = timestamp;
+
+          state.studentRotationTimer =
+            requestAnimationFrame(animate);
+        }
+
+        state.studentRotationTimer =
+          requestAnimationFrame(animate);
+      }
+
+      function stopStudentRotation() {
+        if (state.studentRotationTimer !== null) {
+          cancelAnimationFrame(state.studentRotationTimer);
+          state.studentRotationTimer = null;
+        }
+      }
+
+      /* -----------------------------------------
+         MOLECULE LOADING
+      ----------------------------------------- */
+
+      async function loadMolecule(name, student = false) {
+        name = normalizeName(name);
+
+        if (!name) {
+          showToast("Please enter a molecule name.");
+          return;
+        }
+
+        // Cancel any previous molecule request.
+        if (state.requestController) {
+          state.requestController.abort();
+        }
+
+        const controller = new AbortController();
+        state.requestController = controller;
+
+        const requestId = ++state.requestId;
+
+        if (!student) {
+          $("viewerError").classList.remove("show");
+          setLoading(true);
+          $("viewerLoading").querySelector(".loading-text").textContent =
+            `Loading ${name}...`;
+        } else {
+          clearError(true);
+          setLoading(true, true);
+        }
+
+        try {
+          const data = await getMoleculeData(
+            name,
+            controller.signal
+          );
+
+          // Ignore stale responses if the user searched again.
+          if (requestId !== state.requestId) {
+            return;
+          }
+
+          const displayName = getFriendlyName(
+            name,
+            data.properties
+          );
+
+          state.currentMolecule = name;
+          state.currentDisplayName = displayName;
+          state.currentFormula = data.formula;
+          state.currentWeight = data.weight;
+
+          if (student) {
+            $("studentName").textContent = displayName;
+            $("studentFormula").textContent =
+              formatFormula(data.formula);
+
+            const viewer = initializeStudentViewer();
+
+            renderMolecule(viewer, data.sdf, true);
+
+            setLoading(false, true);
+
+            startStudentRotation();
+
+          } else {
+            $("moleculeName").textContent = displayName;
+            $("moleculeFormula").textContent =
+              formatFormula(data.formula);
+
+            $("moleculeWeight").textContent =
+              Number(data.weight).toFixed(3);
+
+            const viewer = initializeTeacherViewer();
+
+            renderMolecule(viewer, data.sdf, false);
+
+            setLoading(false);
+          }
+
+        } catch (error) {
+          if (error.name === "AbortError") {
+            return;
+          }
+
+          console.error("Atomni molecular loading error:", error);
+
+          setLoading(false, student);
+
+          showError(
+            "We couldn't find a 3D structure for this molecule. " +
+            "Try a common molecule name such as caffeine, glucose, " +
+            "ethanol, or water.",
+            student
+          );
+
+        } finally {
+          if (requestId === state.requestId) {
+            state.requestController = null;
+          }
+        }
+      }
+
+      /* -----------------------------------------
+         SEARCH AUTOCOMPLETE
+      ----------------------------------------- */
+
+      function hideSuggestions() {
+        $("suggestions").style.display = "none";
+        $("suggestions").innerHTML = "";
+      }
+
+      function showSuggestions(items) {
+        const container = $("suggestions");
+
+        container.innerHTML = "";
+
+        if (!items.length) {
+          hideSuggestions();
+          return;
+        }
+
+        items.forEach(item => {
+          const suggestion = document.createElement("div");
+
+          suggestion.className = "suggestion";
+          suggestion.textContent = item;
+
+          suggestion.addEventListener("click", () => {
+            $("searchInput").value = item;
+
+            hideSuggestions();
+
+            loadMolecule(item);
+          });
+
+          container.appendChild(suggestion);
+        });
+
+        container.style.display = "block";
+      }
+
+      function setupAutocomplete() {
+        const input = $("searchInput");
+
+        input.addEventListener("input", () => {
+          clearTimeout(state.autocompleteTimer);
+
+          const query = input.value.trim();
+
+          if (query.length < 2) {
+            hideSuggestions();
+            return;
+          }
+
+          state.autocompleteTimer = setTimeout(async () => {
+            if (state.autocompleteController) {
+              state.autocompleteController.abort();
+            }
+
+            const controller = new AbortController();
+
+            state.autocompleteController = controller;
+
+            try {
+              const results = await getAutocomplete(
+                query,
+                controller.signal
+              );
+
+              // Avoid showing suggestions for a stale query.
+              if (input.value.trim() !== query) {
                 return;
-            }
-            
-            try {
-                const response = await fetch(`https://pubchem.ncbi.nlm.nih.gov/rest/autocomplete/name/${query}/json?limit=5`);
-                const data = await response.json();
-                const list = document.getElementById('autocompleteList');
-                list.innerHTML = '';
-                
-                if (data.total > 0) {
-                    data.dictionary_terms[0].forEach(item => {
-                        const div = document.createElement('div');
-                        div.className = 'autocomplete-item';
-                        div.innerText = item;
-                        div.onclick = () => {
-                            document.getElementById('searchInput').value = item;
-                            list.style.display = 'none';
-                            loadMolecule();
-                        };
-                        list.appendChild(div);
-                    });
-                    list.style.display = 'block';
-                }
-            } catch (err) {
-                console.error("Ошибка автодополнения", err);
-            }
-        });
+              }
 
-        async function loadMolecule() {
-            const name = document.getElementById('searchInput').value.trim();
-            if (!name) return;
-            currentMolecule = name;
-
-            document.getElementById('resultCard').style.display = 'block';
-            viewer.clear();
-            viewer.render();
-
-            try {
-                // Получаем 3D SDF данные
-                const sdfRes = await fetch(`https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/${name}/SDF?record_type=3d`);
-                if (!sdfRes.ok) throw new Error("3D модель не найдена");
-                const sdfData = await sdfRes.text();
-                
-                viewer.addModel(sdfData, "sdf");
-                viewer.setStyle({}, { stick: { radius: 0.2 }, sphere: { scale: 0.3 } });
-                viewer.zoomTo();
-                viewer.render();
-
-                // Получаем инфо о молекуле
-                const infoRes = await fetch(`https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/${name}/property/MolecularFormula,MolecularWeight/JSON`);
-                const infoData = await infoRes.json();
-                const props = infoData.PropertyTable.Properties[0];
-                
-                document.getElementById('molName').innerText = formatName(name);
-                document.getElementById('molFormula').innerText = "Формула: " + props.MolecularFormula;
-                document.getElementById('molWeight').innerText = "Масса: " + props.MolecularWeight + " г/моль";
+              showSuggestions(results);
 
             } catch (error) {
-                alert("Молекула не найдена или для нее нет 3D-модели. Попробуйте написать название на английском (например: 'water', 'aspirin').");
-                document.getElementById('resultCard').style.display = 'none';
+              if (error.name !== "AbortError") {
+                console.warn("Autocomplete unavailable:", error);
+              }
             }
-        }
-
-        // 3. ФУНКЦИИ ДЛЯ УЧЕНИКА
-        async function loadMoleculeForStudent(name) {
-            const element = document.getElementById('viewer'); // Используем тот же ID, но он растянут на весь экран через CSS
-            // В режиме ученика мы создаем вьювер на весь экран
-            const config = { backgroundColor: 'black' };
-            studentViewer = $3Dmol.createViewer(element, config);
-            
-            // Растягиваем контейнер на весь экран для ученика
-            element.style.height = '100vh';
-            element.style.width = '100vw';
-            element.style.position = 'absolute';
-            element.style.top = '0';
-            element.style.left = '0';
-            element.style.zIndex = '1';
-
-            try {
-                const sdfRes = await fetch(`https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/${name}/SDF?record_type=3d`);
-                const sdfData = await sdfRes.text();
-                
-                studentViewer.addModel(sdfData, "sdf");
-                studentViewer.setStyle({}, { stick: { radius: 0.15 }, sphere: { scale: 0.25 } });
-                studentViewer.zoomTo();
-                
-                // Автоматическое медленное вращение для вау-эффекта
-                studentViewer.spin("y", 0.5); 
-                studentViewer.render();
-                
-                document.getElementById('studentLoading').style.display = 'none';
-                
-                // Доп. инфо для ученика
-                const infoRes = await fetch(`https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/${name}/property/MolecularFormula/JSON`);
-                const infoData = await infoRes.json();
-                document.getElementById('studentMolFormula').innerText = infoData.PropertyTable.Properties[0].MolecularFormula;
-
-            } catch (error) {
-                document.getElementById('studentMolName').innerText = "Ошибка загрузки";
-                document.getElementById('studentMolFormula').innerText = "Проверьте интернет или название";
-            }
-        }
-
-        // 4. ГЕНЕРАЦИЯ QR
-        function showQR() {
-            if (!currentMolecule) return;
-            
-            // Формируем идеальную ссылку для ученика
-            const baseUrl = window.location.origin + window.location.pathname;
-            const studentUrl = `${baseUrl}?mol=${encodeURIComponent(currentMolecule)}&mode=student`;
-            
-            const qrContainer = document.getElementById('qrcode');
-            qrContainer.innerHTML = ''; // Очистка старого
-            
-            new QRCode(qrContainer, {
-                text: studentUrl,
-                width: 200,
-                height: 200,
-                colorDark : "#000000",
-                colorLight : "#ffffff",
-                correctLevel : QRCode.CorrectLevel.H
-            });
-            
-            document.getElementById('qrModal').style.display = 'flex';
-        }
-
-        function closeQR() {
-            document.getElementById('qrModal').style.display = 'none';
-        }
-
-        // Утилита: делать первую букву заглавной
-        function formatName(name) {
-            return name.charAt(0).toUpperCase() + name.slice(1);
-        }
-        
-        // Закрытие автодополнения при клике вне
-        document.addEventListener('click', function(e) {
-            if (!e.target.closest('.search-box')) {
-                document.getElementById('autocompleteList').style.display = 'none';
-            }
+          }, 300);
         });
-    </script>
+
+        input.addEventListener("keydown", event => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+
+            hideSuggestions();
+
+            loadMolecule(input.value);
+          }
+
+          if (event.key === "Escape") {
+            hideSuggestions();
+          }
+        });
+
+        document.addEventListener("click", event => {
+          if (!event.target.closest(".search-section")) {
+            hideSuggestions();
+          }
+        });
+
+        $("searchButton").addEventListener("click", () => {
+          hideSuggestions();
+          loadMolecule(input.value);
+        });
+      }
+
+      /* -----------------------------------------
+         QR CODE + PRESENTATION LINKS
+      ----------------------------------------- */
+
+      function openQRModal() {
+        const link = createStudentLink(
+          state.currentMolecule
+        );
+
+        $("qrcode").innerHTML = "";
+        $("qrCaption").textContent = link;
+
+        $("qrModal").classList.add("show");
+
+        if (!window.QRCode) {
+          $("qrcode").textContent =
+            "QR code library is unavailable. Please copy the presentation link.";
+
+          return;
+        }
+
+        new QRCode($("qrcode"), {
+          text: link,
+          width: 200,
+          height: 200,
+          colorDark: "#172033",
+          colorLight: "#FFFFFF",
+          correctLevel: QRCode.CorrectLevel.H
+        });
+      }
+
+      function closeQRModal() {
+        $("qrModal").classList.remove("show");
+      }
+
+      async function copyPresentationLink() {
+        const link = createStudentLink(
+          state.currentMolecule
+        );
+
+        try {
+          await navigator.clipboard.writeText(link);
+
+          showToast("Presentation link copied!");
+
+        } catch (error) {
+          // Clipboard API may be unavailable on older browsers.
+          const textarea = document.createElement("textarea");
+
+          textarea.value = link;
+          textarea.style.position = "fixed";
+          textarea.style.opacity = "0";
+
+          document.body.appendChild(textarea);
+
+          textarea.select();
+
+          const copied = document.execCommand("copy");
+
+          textarea.remove();
+
+          if (copied) {
+            showToast("Presentation link copied!");
+          } else {
+            showToast("Copy unavailable. Use the QR code instead.");
+          }
+        }
+      }
+
+      /* -----------------------------------------
+         LOCAL STORAGE FOLDERS
+      ----------------------------------------- */
+
+      function loadFolders() {
+        try {
+          const saved = localStorage.getItem(CONFIG.STORAGE_KEY);
+
+          if (saved) {
+            state.folders = JSON.parse(saved);
+          }
+
+        } catch (error) {
+          console.warn("Could not read Atomni folders:", error);
+
+          state.folders = {};
+        }
+      }
+
+      function saveFolders() {
+        try {
+          localStorage.setItem(
+            CONFIG.STORAGE_KEY,
+            JSON.stringify(state.folders)
+          );
+
+          return true;
+
+        } catch (error) {
+          console.error("Could not save Atomni folders:", error);
+
+          showToast("Storage is unavailable or full.");
+
+          return false;
+        }
+      }
+
+      function createFolder() {
+        const input = $("folderInput");
+
+        const name = input.value.trim();
+
+        if (!name) {
+          showToast("Enter a folder name.");
+          return;
+        }
+
+        if (state.folders[name]) {
+          showToast("This folder already exists.");
+          return;
+        }
+
+        state.folders[name] = [];
+
+        saveFolders();
+
+        input.value = "";
+
+        renderFolders();
+
+        showToast("Folder created!");
+      }
+
+      function addMoleculeToFolder(folderName) {
+        const molecules = state.folders[folderName];
+
+        if (!molecules) return;
+
+        const name = state.currentMolecule;
+
+        const exists = molecules.some(
+          molecule => molecule.name.toLowerCase() === name.toLowerCase()
+        );
+
+        if (exists) {
+          showToast("This molecule is already in the folder.");
+          return;
+        }
+
+        molecules.push({
+          name: name,
+          displayName: state.currentDisplayName,
+          formula: state.currentFormula
+        });
+
+        saveFolders();
+
+        renderFolders();
+
+        showToast("Molecule saved to " + folderName);
+      }
+
+      function removeMoleculeFromFolder(folderName, index) {
+        state.folders[folderName].splice(index, 1);
+
+        saveFolders();
+
+        renderFolders();
+      }
+
+      function saveCurrentMolecule() {
+        const names = Object.keys(state.folders);
+
+        if (!names.length) {
+          showToast("Create a folder first.");
+          return;
+        }
+
+        // If only one folder exists, use it directly.
+        if (names.length === 1) {
+          addMoleculeToFolder(names[0]);
+          return;
+        }
+
+        const folderName = prompt(
+          "Save molecule to which folder?\n\n" +
+          names.join("\n")
+        );
+
+        if (!folderName) return;
+
+        if (!state.folders[folderName]) {
+          showToast("Folder not found.");
+          return;
+        }
+
+        addMoleculeToFolder(folderName);
+      }
+
+      function renderFolders() {
+        const container = $("foldersList");
+
+        container.innerHTML = "";
+
+        const folderNames = Object.keys(state.folders);
+
+        if (!folderNames.length) {
+          const empty = document.createElement("div");
+
+          empty.className = "folder-empty";
+          empty.textContent =
+            "No folders yet. Create one to start your library.";
+
+          container.appendChild(empty);
+
+          return;
+        }
+
+        folderNames.forEach(folderName => {
+          const folder = document.createElement("div");
+
+          folder.className = "folder-item";
+
+          const heading = document.createElement("div");
+
+          heading.className = "folder-heading";
+
+          const nameSpan = document.createElement("span");
+
+          nameSpan.textContent = "📁 " + folderName;
+
+          const countSpan = document.createElement("span");
+
+          countSpan.style.color = "#8B95A6";
+          countSpan.textContent =
+            state.folders[folderName].length;
+
+          heading.append(nameSpan, countSpan);
+
+          const moleculesContainer =
+            document.createElement("div");
+
+          moleculesContainer.className = "folder-molecules";
+
+          heading.addEventListener("click", () => {
+            moleculesContainer.classList.toggle("open");
+          });
+
+          if (!state.folders[folderName].length) {
+            const empty = document.createElement("div");
+
+            empty.className = "folder-empty";
+            empty.textContent = "This folder is empty.";
+
+            moleculesContainer.appendChild(empty);
+          }
+
+          state.folders[folderName].forEach(
+            (molecule, index) => {
+              const row = document.createElement("div");
+
+              row.className = "folder-molecule";
+
+              const moleculeName =
+                document.createElement("span");
+
+              moleculeName.textContent =
+                molecule.displayName + " · " + molecule.formula;
+
+              moleculeName.addEventListener("click", () => {
+                $("searchInput").value = molecule.name;
+
+                loadMolecule(molecule.name);
+
+                window.scrollTo({
+                  top: 0,
+                  behavior: "smooth"
+                });
+              });
+
+              const removeButton =
+                document.createElement("button");
+
+              removeButton.textContent = "×";
+              removeButton.setAttribute(
+                "aria-label",
+                "Remove molecule from folder"
+              );
+
+              removeButton.addEventListener("click", event => {
+                event.stopPropagation();
+
+                removeMoleculeFromFolder(
+                  folderName,
+                  index
+                );
+              });
+
+              row.append(moleculeName, removeButton);
+
+              moleculesContainer.appendChild(row);
+            }
+          );
+
+          folder.append(heading, moleculesContainer);
+
+          container.appendChild(folder);
+        });
+      }
+
+      /* -----------------------------------------
+         VIEW RESET
+      ----------------------------------------- */
+
+      function resetTeacherView() {
+        if (!state.teacherViewer) return;
+
+        state.teacherViewer.zoomTo();
+        state.teacherViewer.rotate(0, "y");
+        state.teacherViewer.render();
+      }
+
+      /* -----------------------------------------
+         EVENT BINDINGS
+      ----------------------------------------- */
+
+      function setupEvents() {
+        $("qrButton").addEventListener("click", openQRModal);
+
+        $("copyButton").addEventListener(
+          "click",
+          copyPresentationLink
+        );
+
+        $("modalCopyButton").addEventListener(
+          "click",
+          copyPresentationLink
+        );
+
+        $("closeModalButton").addEventListener(
+          "click",
+          closeQRModal
+        );
+
+        $("qrModal").addEventListener("click", event => {
+          if (event.target === $("qrModal")) {
+            closeQRModal();
+          }
+        });
+
+        document.addEventListener("keydown", event => {
+          if (event.key === "Escape") {
+            closeQRModal();
+          }
+        });
+
+        $("resetViewButton").addEventListener(
+          "click",
+          resetTeacherView
+        );
+
+        $("createFolderButton").addEventListener(
+          "click",
+          createFolder
+        );
+
+        $("folderInput").addEventListener("keydown", event => {
+          if (event.key === "Enter") {
+            createFolder();
+          }
+        });
+
+        $("saveMoleculeButton").addEventListener(
+          "click",
+          saveCurrentMolecule
+        );
+
+        setupAutocomplete();
+      }
+
+      /* -----------------------------------------
+         APPLICATION STARTUP
+      ----------------------------------------- */
+
+      function start() {
+        const route = getRoute();
+
+        state.studentMode = route.student;
+
+        if (route.student) {
+          document.body.classList.add("student-mode");
+
+          // Keep the presentation screen minimal.
+          loadMolecule(route.molecule, true);
+
+          return;
+        }
+
+        document.body.classList.remove("student-mode");
+
+        loadFolders();
+
+        renderFolders();
+
+        setupEvents();
+
+        $("searchInput").value = route.molecule;
+
+        loadMolecule(route.molecule, false);
+      }
+
+      return {
+        start
+      };
+
+    })();
+
+    /* =========================================
+       INITIALIZE APP
+    ========================================= */
+
+    document.addEventListener("DOMContentLoaded", () => {
+      if (!window.$3Dmol) {
+        document.body.innerHTML =
+          "<div style='padding:40px;font-family:system-ui'>" +
+          "<h1>Atomni</h1>" +
+          "<p>3Dmol.js failed to load. Please check your internet connection.</p>" +
+          "</div>";
+
+        return;
+      }
+
+      Atomni.start();
+    });
+  </script>
+
 </body>
 </html>
